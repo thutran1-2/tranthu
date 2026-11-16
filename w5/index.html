@@ -6,7 +6,7 @@
     <title>雲端心電感應 🎀 Telepathy Game</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Zen Maru Gothic / Nunito for cute rounded fonts -->
+    <!-- Google Fonts: Zen Maru Gothic for cute rounded fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -185,6 +185,7 @@
                         <label class="block text-xs font-bold text-rose-600 mb-1">1. 設定默契題目</label>
                         <div class="flex space-x-2">
                             <input type="text" id="hostQuestionInput" placeholder="例如: 晚餐要吃火鍋還是燒肉？" 
+                                onkeydown="if(event.key==='Enter') hostSetQuestion()"
                                 class="flex-1 px-3 py-2 text-sm bg-rose-50 border border-rose-200 rounded-xl font-bold text-pink-900 focus:outline-none focus:border-rose-400">
                             <button onclick="hostSetQuestion()" class="bg-rose-500 hover:bg-rose-600 text-white px-4 py-2 rounded-xl font-bold text-sm shadow transition shrink-0">
                                 <i class="fa-solid fa-paper-plane mr-1"></i> 出題
@@ -223,6 +224,7 @@
                 
                 <div id="answerFormGroup" class="max-w-md mx-auto flex space-x-2">
                     <input type="text" id="playerAnswerInput" placeholder="輸入您的答案..." maxlength="20"
+                        onkeydown="if(event.key==='Enter') submitMyAnswer()"
                         class="flex-1 px-4 py-3 bg-pink-50 border-2 border-pink-200 rounded-2xl focus:outline-none focus:border-pink-400 font-bold text-pink-900 placeholder-pink-300">
                     <button onclick="submitMyAnswer()" class="bg-pink-500 hover:bg-pink-600 text-white font-black px-6 py-3 rounded-2xl shadow-md transition active:scale-95">
                         送出
@@ -256,7 +258,7 @@
 
     </main>
 
-    <!-- Footer Footer -->
+    <!-- Footer -->
     <footer class="relative z-10 text-center py-4 text-xs font-bold text-pink-400">
         雲端心電感應 🎀 Hello Kitty Pink Edition &bull; Powered by Google Apps Script
     </footer>
@@ -271,7 +273,6 @@
     <script>
         // CONFIG & CONSTANTS
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyV-BJ4RgyRHTGUuXHSROq6LipJTWRqInMh8LrtHZXhjv1mjinpJ0AwMSMwHXKa5HftTg/exec";
-        const SHEET_NAME = 'TelepathyData';
         const POLL_INTERVAL = 2000; // 2 Seconds Polling
 
         // STATE VARIABLES
@@ -279,16 +280,10 @@
         let currentPlayerName = "";
         let isHost = false;
         let pollTimer = null;
-        let lastGameState = {
-            status: "setup",
-            question: "",
-            answers: {}
-        };
         let localAnswerSubmitted = false;
 
         // INITIALIZATION
         window.onload = function() {
-            // Check URL query parameters for auto room join (e.g., ?room=1234)
             const urlParams = new URLSearchParams(window.location.search);
             const roomParam = urlParams.get('room');
             if (roomParam) {
@@ -341,7 +336,8 @@
                 
                 // Reset state
                 currentRoom = "";
-                lastGameState = { status: "setup", question: "", answers: {} };
+                localAnswerSubmitted = false;
+                document.getElementById('cardsGrid').innerHTML = "";
             }
         }
 
@@ -384,7 +380,6 @@
         async function postGameAction(payload) {
             try {
                 payload.room = currentRoom;
-                // Using text/plain content-type to avoid CORS preflight issues with GAS
                 const response = await fetch(GAS_API_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -450,7 +445,6 @@
             const questionText = document.getElementById('questionText');
             const gameStatusTag = document.getElementById('gameStatusTag');
             const cardsGrid = document.getElementById('cardsGrid');
-            const submitArea = document.getElementById('playerSubmitArea');
             const answerFormGroup = document.getElementById('answerFormGroup');
             const submittedStatus = document.getElementById('submittedStatus');
             const playerCountBadge = document.getElementById('playerCountBadge');
@@ -479,8 +473,14 @@
                 gameStatusTag.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-300";
             }
 
+            // Sync Reset State across all players when host resets the round
+            if (playerNames.length === 0 && localAnswerSubmitted) {
+                localAnswerSubmitted = false;
+                document.getElementById('playerAnswerInput').value = "";
+            }
+
             // Player Submission Input Visibility
-            const hasSubmitted = answers.hasOwnProperty(currentPlayerName);
+            const hasSubmitted = Object.prototype.hasOwnProperty.call(answers, currentPlayerName);
             if (hasSubmitted || localAnswerSubmitted) {
                 answerFormGroup.classList.add('hidden');
                 submittedStatus.classList.remove('hidden');
@@ -489,66 +489,90 @@
                 submittedStatus.classList.add('hidden');
             }
 
-            // RENDER 3D CARDS
-            // Only rebuild cards HTML if answer keys or state changes to preserve smooth CSS flip
-            cardsGrid.innerHTML = "";
-
+            // RENDER 3D CARDS (Update existing cards in-place so CSS 3D flip animation plays smoothly)
             if (playerNames.length === 0) {
                 cardsGrid.innerHTML = `
-                    <div class="col-span-full text-center py-8 text-pink-400 font-bold bg-white/60 rounded-2xl border-2 border-dashed border-pink-200">
+                    <div id="emptyCardsMsg" class="col-span-full text-center py-8 text-pink-400 font-bold bg-white/60 rounded-2xl border-2 border-dashed border-pink-200">
                         目前還沒有玩家提交答案哦~ 🎀
                     </div>
                 `;
                 return;
+            } else {
+                const emptyMsg = document.getElementById('emptyCardsMsg');
+                if (emptyMsg) emptyMsg.remove();
             }
+
+            // Remove cards for players who are no longer in the list
+            Array.from(cardsGrid.children).forEach(child => {
+                const cardPlayer = child.getAttribute('data-player');
+                if (cardPlayer && !Object.prototype.hasOwnProperty.call(answers, cardPlayer)) {
+                    child.remove();
+                }
+            });
 
             const isRevealed = (data.status === "revealed");
 
             playerNames.forEach(name => {
                 const answerVal = answers[name];
                 const isMe = (name === currentPlayerName);
+                let cardWrapper = Array.from(cardsGrid.children).find(el => el.getAttribute('data-player') === name);
 
-                // Build 3D Flip Card DOM Element
-                const cardWrapper = document.createElement('div');
-                cardWrapper.className = "perspective-1000 h-44 w-full";
+                if (!cardWrapper) {
+                    cardWrapper = document.createElement('div');
+                    cardWrapper.className = "perspective-1000 h-44 w-full";
+                    cardWrapper.setAttribute('data-player', name);
 
-                cardWrapper.innerHTML = `
-                    <div class="card-inner relative w-full h-full transform-style-3d shadow-lg rounded-2xl ${isRevealed ? 'rotate-y-180' : ''}">
-                        
-                        <!-- CARD FRONT (HIDDEN ANSWER) -->
-                        <div class="absolute inset-0 w-full h-full backface-hidden bg-gradient-to-br from-pink-200 to-rose-200 border-4 border-white rounded-2xl flex flex-col justify-between p-4 text-center select-none shadow-md">
-                            <div class="flex justify-between items-center text-xs text-pink-500 font-bold">
-                                <span>🎀 CARD</span>
-                                ${isMe ? '<span class="bg-pink-500 text-white px-2 py-0.5 rounded-full text-[10px]">我</span>' : ''}
+                    cardWrapper.innerHTML = `
+                        <div class="card-inner relative w-full h-full transform-style-3d shadow-lg rounded-2xl ${isRevealed ? 'rotate-y-180' : ''}">
+                            
+                            <!-- CARD FRONT (HIDDEN ANSWER) -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden bg-gradient-to-br from-pink-200 to-rose-200 border-4 border-white rounded-2xl flex flex-col justify-between p-4 text-center select-none shadow-md">
+                                <div class="flex justify-between items-center text-xs text-pink-500 font-bold">
+                                    <span>🎀 CARD</span>
+                                    ${isMe ? '<span class="bg-pink-500 text-white px-2 py-0.5 rounded-full text-[10px]">我</span>' : ''}
+                                </div>
+                                <div>
+                                    <i class="fa-solid fa-heart text-pink-400 text-3xl mb-1 animate-pulse"></i>
+                                    <h5 class="font-black text-pink-800 text-lg truncate px-1">${escapeHtml(name)}</h5>
+                                </div>
+                                <div class="text-[11px] font-bold text-pink-600 bg-white/60 rounded-full py-1 px-2">
+                                    ❓ 已蓋牌
+                                </div>
                             </div>
-                            <div>
-                                <i class="fa-solid fa-heart text-pink-400 text-3xl mb-1 animate-pulse"></i>
-                                <h5 class="font-black text-pink-800 text-lg truncate px-1">${escapeHtml(name)}</h5>
+
+                            <!-- CARD BACK (REVEALED ANSWER - 180 DEG ROTATED) -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white border-4 ${isMe ? 'border-rose-400' : 'border-pink-300'} rounded-2xl flex flex-col justify-between p-4 text-center shadow-md">
+                                <div class="flex justify-between items-center text-xs font-bold text-pink-400">
+                                    <span>✨ 揭曉</span>
+                                    <span class="truncate max-w-[90px] text-pink-600 font-black">${escapeHtml(name)}</span>
+                                </div>
+                                <div class="my-auto py-2">
+                                    <p class="text-xs text-pink-400 font-bold mb-1">答案：</p>
+                                    <p class="answer-display text-xl font-black text-pink-700 tracking-wide break-words">${escapeHtml(answerVal)}</p>
+                                </div>
+                                <div class="text-[10px] font-bold text-pink-500 bg-pink-50 rounded-full py-1">
+                                    💖 心電感應成功！
+                                </div>
                             </div>
-                            <div class="text-[11px] font-bold text-pink-600 bg-white/60 rounded-full py-1 px-2">
-                                ❓ 已蓋牌
-                            </div>
+
                         </div>
+                    `;
 
-                        <!-- CARD BACK (REVEALED ANSWER - 180 DEG ROTATED) -->
-                        <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white border-4 ${isMe ? 'border-rose-400' : 'border-pink-300'} rounded-2xl flex flex-col justify-between p-4 text-center shadow-md">
-                            <div class="flex justify-between items-center text-xs font-bold text-pink-400">
-                                <span>✨ 揭曉</span>
-                                <span class="truncate max-w-[90px] text-pink-600 font-black">${escapeHtml(name)}</span>
-                            </div>
-                            <div class="my-auto py-2">
-                                <p class="text-xs text-pink-400 font-bold mb-1">答案：</p>
-                                <p class="text-xl font-black text-pink-700 tracking-wide break-words">${escapeHtml(answerVal)}</p>
-                            </div>
-                            <div class="text-[10px] font-bold text-pink-500 bg-pink-50 rounded-full py-1">
-                                💖 心電感應成功！
-                            </div>
-                        </div>
+                    cardsGrid.appendChild(cardWrapper);
+                } else {
+                    const cardInner = cardWrapper.querySelector('.card-inner');
+                    const answerDisplay = cardWrapper.querySelector('.answer-display');
 
-                    </div>
-                `;
+                    if (answerDisplay) {
+                        answerDisplay.innerText = answerVal;
+                    }
 
-                cardsGrid.appendChild(cardWrapper);
+                    if (isRevealed) {
+                        cardInner.classList.add('rotate-y-180');
+                    } else {
+                        cardInner.classList.remove('rotate-y-180');
+                    }
+                }
             });
         }
 
@@ -576,7 +600,7 @@
             return String(str)
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
-                .replace(/>/g, "& Mik;")
+                .replace(/>/g, "&gt;")
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
         }
