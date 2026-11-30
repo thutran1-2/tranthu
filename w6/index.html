@@ -1,0 +1,775 @@
+Tải Zalo PC
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>✨ 泡泡二選一｜拍照雲端投票器</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 圓潤可愛字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sky-light: #e0f4ff;
+      --sky-mid: #bae6fd;
+      --sky-main: #38bdf8;
+      --sky-deep: #0284c7;
+    }
+
+    body {
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #e0f7ff 0%, #cceeff 45%, #dbeafe 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #0f3d5e;
+    }
+
+    /* 背景漂浮淺藍色氣泡 */
+    .bubble-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -120px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.92), rgba(186, 230, 253, 0.45) 60%, rgba(56, 189, 248, 0.25));
+      box-shadow:
+        inset 0 0 18px rgba(255, 255, 255, 0.9),
+        0 8px 20px rgba(56, 189, 248, 0.18);
+      animation: floatUp linear infinite;
+    }
+
+    .bubble::after {
+      content: '';
+      position: absolute;
+      top: 16%;
+      left: 20%;
+      width: 24%;
+      height: 14%;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      transform: rotate(-35deg);
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) scale(0.9);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.9;
+      }
+      50% {
+        transform: translateY(-50vh) translateX(18px) scale(1);
+      }
+      85% {
+        opacity: 0.85;
+      }
+      100% {
+        transform: translateY(-115vh) translateX(-16px) scale(1.06);
+        opacity: 0;
+      }
+    }
+
+    /* 閃閃發光星星特效 */
+    .sparkle {
+      position: absolute;
+      color: #ffffff;
+      text-shadow: 0 0 8px #7dd3fc, 0 0 16px #38bdf8;
+      animation: twinkle 2.4s ease-in-out infinite;
+      user-select: none;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.3; }
+      50% { transform: scale(1.25) rotate(20deg); opacity: 1; }
+    }
+
+    /* 夢幻毛玻璃卡片 */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 14px 35px rgba(14, 165, 233, 0.14),
+        inset 0 2px 10px rgba(255, 255, 255, 0.9);
+    }
+
+    /* 可愛果凍按鈕 */
+    .jelly-btn {
+background: linear-gradient(180deg, #60a5fa 0%, #38bdf8 50%, #0ea5e9 100%);
+      box-shadow:
+        0 6px 0 #0284c7,
+        0 12px 20px rgba(14, 165, 233, 0.32),
+        inset 0 2px 4px rgba(255, 255, 255, 0.75);
+      transition: all 0.15s ease;
+    }
+    .jelly-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+    .jelly-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #0284c7,
+        0 5px 10px rgba(14, 165, 233, 0.25);
+    }
+    .jelly-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* 照片上傳框閃亮邊框 */
+    .photo-slot {
+      background: linear-gradient(145deg, rgba(240, 249, 255, 0.9), rgba(224, 242, 254, 0.7));
+      border: 2.5px dashed #7dd3fc;
+      transition: all 0.25s ease;
+    }
+    .photo-slot:hover {
+      border-color: #0ea5e9;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.3);
+      transform: scale(1.01);
+    }
+
+    /* 勝出皇冠跳動 */
+    @keyframes bounceCrown {
+      0%, 100% { transform: translateY(0) rotate(-6deg); }
+      50% { transform: translateY(-6px) rotate(6deg); }
+    }
+    .crown-anim {
+      animation: bounceCrown 1.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- 背景動態氣泡與閃光層 -->
+  <div id="bubbleLayer" class="bubble-container"></div>
+
+  <!-- 主容器 -->
+  <div class="relative z-10 max-w-md mx-auto px-4 pt-6 pb-20">
+    
+    <!-- 頂部標題列 + 右上角隱藏彩蛋（管理員提前開票） -->
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="goHome()">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-sky-400 to-cyan-200 flex items-center justify-center shadow-md border-2 border-white text-2xl">
+          🫧
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-wide text-sky-900 flex items-center gap-1">
+            泡泡二選一 <span class="text-sky-400 text-base">✦</span>
+          </h1>
+          <p class="text-xs text-sky-600/80 font-medium">拍照上傳 · 雲端即時開票</p>
+        </div>
+      </div>
+
+      <!-- 右上角隱藏彩蛋按鈕：點一下可提前開票 / 設定 -->
+      <button id="secretEggBtn" onclick="handleSecretEgg()" title="✨"
+        class="w-10 h-10 rounded-full bg-white/60 hover:bg-white/95 border border-white flex items-center justify-center text-sky-400 hover:text-sky-600 shadow-sm transition active:scale-90">
+        <span class="text-lg">✨</span>
+      </button>
+    </header>
+
+    <!-- 全域提示訊息 Toast -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-2.5 rounded-full bg-sky-900/90 text-white text-sm font-bold shadow-xl backdrop-blur-md border border-sky-300/40 whitespace-nowrap">
+    </div>
+<!-- ==================== 模式一：建立新投票 ==================== -->
+    <main id="createView" class="glass-card rounded-3xl p-5 space-y-5">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-0.5 rounded-full bg-sky-100 text-sky-600 text-xs font-bold border border-sky-200">
+          ✦ STEP 1 · 建立你的選擇難題 ✦
+        </span>
+        <h2 class="text-lg font-extrabold text-sky-950">拍下兩張照片讓大家選！</h2>
+      </div>
+
+      <!-- 投票題目 -->
+      <div>
+        <label class="block text-xs font-bold text-sky-800 mb-1.5 ml-1">💬 投票題目</label>
+        <input id="pollTitle" type="text" maxlength="40"
+          placeholder="例如：今天午餐吃哪間？ / 買哪件外套？"
+          class="w-full px-4 py-3 rounded-2xl bg-white/90 border-2 border-sky-200 focus:border-sky-400 focus:outline-none text-sky-950 font-bold placeholder:text-sky-300 text-sm shadow-inner" />
+      </div>
+
+      <!-- A / B 兩張 1:1 拍照區 -->
+      <div class="grid grid-cols-2 gap-3.5">
+        <!-- 選項 A -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-black text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-full">選項 A</span>
+            <span id="statusA" class="text-[11px] text-sky-400 font-bold">待拍攝</span>
+          </div>
+          <label class="photo-slot relative block w-full aspect-square rounded-2xl overflow-hidden cursor-pointer flex flex-col items-center justify-center text-center p-2">
+            <input id="inputA" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event, 'A')" />
+            <img id="previewA" class="hidden absolute inset-0 w-full h-full object-cover" alt="選項A預覽" />
+            <div id="placeholderA" class="space-y-1.5 pointer-events-none">
+              <div class="w-11 h-11 mx-auto rounded-full bg-white shadow flex items-center justify-center text-xl">📷</div>
+              <p class="text-xs font-bold text-sky-700">點擊拍照 / 選圖</p>
+              <p class="text-[10px] text-sky-400">自動裁切 1:1</p>
+            </div>
+          </label>
+        </div>
+
+        <!-- 選項 B -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-black text-cyan-700 bg-cyan-100 px-2.5 py-0.5 rounded-full">選項 B</span>
+            <span id="statusB" class="text-[11px] text-sky-400 font-bold">待拍攝</span>
+          </div>
+          <label class="photo-slot relative block w-full aspect-square rounded-2xl overflow-hidden cursor-pointer flex flex-col items-center justify-center text-center p-2">
+            <input id="inputB" type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageSelect(event, 'B')" />
+<img id="previewB" class="hidden absolute inset-0 w-full h-full object-cover" alt="選項B預覽" />
+            <div id="placeholderB" class="space-y-1.5 pointer-events-none">
+              <div class="w-11 h-11 mx-auto rounded-full bg-white shadow flex items-center justify-center text-xl">📸</div>
+              <p class="text-xs font-bold text-sky-700">點擊拍照 / 選圖</p>
+              <p class="text-[10px] text-sky-400">自動裁切 1:1</p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 精確截止時間設定 -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5 ml-1">
+          <label class="text-xs font-bold text-sky-800">⏰ 自動開票截止時間</label>
+          <div class="flex gap-1">
+            <button type="button" onclick="setQuickDeadline(5)" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold">+5分</button>
+            <button type="button" onclick="setQuickDeadline(30)" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold">+30分</button>
+            <button type="button" onclick="setQuickDeadline(60)" class="text-[11px] px-2 py-0.5 rounded-full bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold">+1小時</button>
+          </div>
+        </div>
+        <input id="pollDeadline" type="datetime-local"
+          class="w-full px-4 py-2.5 rounded-2xl bg-white/90 border-2 border-sky-200 focus:border-sky-400 focus:outline-none text-sky-950 font-bold text-sm" />
+      </div>
+
+      <!-- 送出建立按鈕 -->
+      <button id="createBtn" onclick="createPoll()"
+        class="jelly-btn w-full py-3.5 rounded-2xl text-white font-black text-base tracking-wide flex items-center justify-center gap-2">
+        <span>🫧 產生專屬投票連結</span>
+      </button>
+
+      <!-- 建立成功後的分享區塊 -->
+      <div id="shareBox" class="hidden p-4 rounded-2xl bg-sky-50/95 border-2 border-sky-300 space-y-3 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-sky-800">🎉 投票已上傳雲端！</span>
+          <span id="createdPollBadge" class="text-[11px] font-mono bg-white px-2 py-0.5 rounded-full text-sky-600 border border-sky-200"></span>
+        </div>
+        <div class="flex gap-2">
+          <input id="shareUrlInput" type="text" readonly
+            class="flex-1 px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs text-sky-800 font-mono" />
+          <button onclick="copyShareUrl()"
+            class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow">
+            複製
+          </button>
+        </div>
+        <button onclick="enterCurrentPoll()"
+          class="w-full py-2.5 rounded-xl bg-white hover:bg-sky-100 text-sky-700 font-extrabold text-xs border-2 border-sky-300 transition">
+          👉 立即進入投票畫面測試
+</button>
+      </div>
+    </main>
+
+    <!-- ==================== 模式二：投票與即時開票畫面 ==================== -->
+    <section id="voteView" class="hidden glass-card rounded-3xl p-5 space-y-5">
+      <!-- 狀態列與倒數計時器 -->
+      <div class="flex items-center justify-between bg-sky-50/90 px-3.5 py-2.5 rounded-2xl border border-sky-200">
+        <div id="statusBadge" class="flex items-center gap-1.5 text-xs font-black text-sky-700">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+          <span>投票進行中</span>
+        </div>
+        <div id="countdownText" class="text-xs font-mono font-black text-sky-900 bg-white px-2.5 py-1 rounded-xl border border-sky-100 shadow-sm">
+          計算時間中...
+        </div>
+      </div>
+
+      <!-- 題目標題 -->
+      <div class="text-center px-2">
+        <h2 id="displayTitle" class="text-xl font-black text-sky-950 leading-snug">載入題目中...</h2>
+        <p id="subHint" class="text-xs text-sky-600 mt-1 font-medium">點擊你喜歡的照片投下神聖一票 ✨</p>
+      </div>
+
+      <!-- A / B 投票卡片並排 -->
+      <div class="grid grid-cols-2 gap-3.5">
+        <!-- 卡片 A -->
+        <div id="cardA" onclick="castVote('A')"
+          class="group relative rounded-2xl bg-white p-2 border-2 border-sky-200 shadow-md cursor-pointer transition-all hover:-translate-y-1 hover:border-sky-400">
+          <!-- 勝出皇冠 -->
+          <div id="crownA" class="hidden absolute -top-4 -left-2 z-20 text-3xl crown-anim drop-shadow">👑</div>
+          
+          <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-sky-100">
+            <img id="voteImgA" src="" alt="選項A" class="w-full h-full object-cover" />
+            <!-- 開票結果遮罩 -->
+            <div id="resultOverlayA" class="hidden absolute inset-0 bg-sky-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-2">
+              <span id="percentA" class="text-2xl font-black text-cyan-300">0%</span>
+              <span id="countA" class="text-xs font-bold mt-0.5">0 票</span>
+            </div>
+          </div>
+
+          <div class="mt-2 text-center">
+            <span id="btnLabelA" class="inline-block w-full py-1.5 rounded-xl bg-sky-100 group-hover:bg-sky-500 group-hover:text-white text-sky-800 font-black text-xs transition">
+              投給 A 🫧
+            </span>
+          </div>
+        </div>
+
+        <!-- 卡片 B -->
+        <div id="cardB" onclick="castVote('B')"
+          class="group relative rounded-2xl bg-white p-2 border-2 border-cyan-200 shadow-md cursor-pointer transition-all hover:-translate-y-1 hover:border-cyan-400">
+          <!-- 勝出皇冠 -->
+          <div id="crownB" class="hidden absolute -top-4 -right-2 z-20 text-3xl crown-anim drop-shadow">👑</div>
+
+          <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-cyan-100">
+<img id="voteImgB" src="" alt="選項B" class="w-full h-full object-cover" />
+            <!-- 開票結果遮罩 -->
+            <div id="resultOverlayB" class="hidden absolute inset-0 bg-sky-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center text-white p-2">
+              <span id="percentB" class="text-2xl font-black text-cyan-300">0%</span>
+              <span id="countB" class="text-xs font-bold mt-0.5">0 票</span>
+            </div>
+          </div>
+
+          <div class="mt-2 text-center">
+            <span id="btnLabelB" class="inline-block w-full py-1.5 rounded-xl bg-cyan-100 group-hover:bg-cyan-500 group-hover:text-white text-cyan-800 font-black text-xs transition">
+              投給 B 🫧
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 開票總進度條（開票後顯示） -->
+      <div id="resultBarBox" class="hidden space-y-2 pt-1">
+        <div class="flex justify-between text-xs font-black text-sky-900">
+          <span>A 選項</span>
+          <span id="totalVotesText" class="text-sky-600">總票數：0 票</span>
+          <span>B 選項</span>
+        </div>
+        <div class="w-full h-4 rounded-full bg-sky-100 overflow-hidden flex p-0.5 border border-sky-200">
+          <div id="barA" style="width: 50%" class="h-full bg-gradient-to-r from-sky-400 to-blue-500 rounded-l-full transition-all duration-700"></div>
+          <div id="barB" style="width: 50%" class="h-full bg-gradient-to-r from-cyan-400 to-teal-400 rounded-r-full transition-all duration-700"></div>
+        </div>
+      </div>
+
+      <!-- 底部功能按鈕 -->
+      <div class="flex gap-2.5 pt-1">
+        <button onclick="loadPollData(currentPollId, true)"
+          class="flex-1 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-sky-700 font-bold text-xs border-2 border-sky-200 shadow-sm">
+          🔄 重新整理
+        </button>
+        <button onclick="copyShareUrl()"
+          class="flex-1 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-xs border-2 border-sky-200 shadow-sm">
+          🔗 分享給朋友
+        </button>
+      </div>
+    </section>
+
+    <!-- 隱藏管理員提前開票 Modal -->
+    <div id="adminModal" class="hidden fixed inset-0 z-50 bg-sky-950/40 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-card rounded-3xl p-5 max-w-xs w-full space-y-4 text-center">
+        <div class="text-3xl">🪄✨</div>
+        <h3 class="text-base font-black text-sky-950">房主神秘彩蛋控制台</h3>
+        <p id="adminDesc" class="text-xs text-sky-700 leading-relaxed">
+          你可以隨時提前結束這場投票並立即公布開票結果！
+        </p>
+        <div class="space-y-2">
+          <button id="revealNowBtn" onclick="forceRevealPoll()"
+            class="jelly-btn w-full py-2.5 rounded-xl text-white font-black text-xs">
+            🎉 立即提前開票
+          </button>
+<button onclick="goHome(); closeAdminModal();"
+            class="w-full py-2 rounded-xl bg-sky-100 text-sky-800 font-bold text-xs">
+            ➕ 建立新的投票
+          </button>
+          <button onclick="closeAdminModal()"
+            class="w-full py-1.5 text-sky-500 font-bold text-xs">
+            關閉
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部開發者/CodePen 測試輔助列 -->
+    <footer class="mt-6 text-center space-y-2">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/60 border border-white text-[11px] text-sky-700">
+        <span>編號查詢：</span>
+        <input id="quickJumpId" type="text" placeholder="輸入 P123456" class="w-24 bg-white/90 px-2 py-0.5 rounded border border-sky-200 text-sky-900 font-mono" />
+        <button onclick="jumpToPoll()" class="px-2 py-0.5 rounded bg-sky-500 text-white font-bold">前往</button>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 系統設定與 GAS API 網址
+    // ==========================================
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfcbzxna8sblEdBBvjMzAo1U9y0orVUeKZyjvTnJINSS4CHqgYURINrd84w-Z02vJC/exec";
+
+    let base64ImgA = "";
+    let base64ImgB = "";
+    let currentPollId = "";
+    let currentPollData = null;
+    let countdownTimer = null;
+
+    // ==========================================
+    // 2. 初始化畫面與淺藍色閃亮氣泡特效
+    // ==========================================
+    window.addEventListener("DOMContentLoaded", () => {
+      initBubblesAndSparkles();
+      setQuickDeadline(15); // 預設 15 分鐘後截止
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const pollParam = urlParams.get("poll");
+      if (pollParam) {
+        openVoteMode(pollParam);
+      }
+    });
+
+    function initBubblesAndSparkles() {
+      const container = document.getElementById("bubbleLayer");
+      // 產生 18 顆不同大小與速度的淺藍氣泡
+      for (let i = 0; i < 18; i++) {
+        const b = document.createElement("div");
+        b.className = "bubble";
+        const size = Math.floor(Math.random() * 55) + 18; // 18px ~ 73px
+        b.style.width = `${size}px`;
+        b.style.height = `${size}px`;
+        b.style.left = `${Math.random() * 100}%`;
+        b.style.animationDuration = `${Math.random() * 9 + 7}s`;
+        b.style.animationDelay = `${Math.random() * 8}s`;
+        container.appendChild(b);
+      }
+      // 產生 14 顆閃閃發光小星星
+      const icons = ["✦", "✧", "⋆", "✨"];
+      for (let i = 0; i < 14; i++) {
+        const s = document.createElement("span");
+        s.className = "sparkle";
+        s.textContent = icons[i % icons.length];
+        s.style.left = `${Math.random() * 94 + 3}%`;
+        s.style.top = `${Math.random() * 90 + 3}%`;
+        s.style.fontSize = `${Math.random() * 12 + 10}px`;
+s.style.animationDelay = `${Math.random() * 3}s`;
+        container.appendChild(s);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function setQuickDeadline(mins) {
+      const now = new Date(Date.now() + mins * 60000);
+      const offset = now.getTimezoneOffset() * 60000;
+      const localISO = new Date(now - offset).toISOString().slice(0, 16);
+      document.getElementById("pollDeadline").value = localISO;
+    }
+
+    // ==========================================
+    // 3. 手機拍照 + Canvas 自動裁切 1:1 並壓縮至 800px
+    // ==========================================
+    function handleImageSelect(event, slot) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const targetSize = 800; // 固定輸出 800x800 px
+          const canvas = document.createElement("canvas");
+          canvas.width = targetSize;
+          canvas.height = targetSize;
+          const ctx = canvas.getContext("2d");
+
+          // 計算中心 1:1 正方形裁切區域
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, targetSize, targetSize);
+          const compressedBase64 = canvas.toDataURL("image/jpeg", 0.82);
+
+          if (slot === "A") {
+            base64ImgA = compressedBase64;
+            document.getElementById("previewA").src = compressedBase64;
+            document.getElementById("previewA").classList.remove("hidden");
+            document.getElementById("placeholderA").classList.add("hidden");
+            document.getElementById("statusA").textContent = "✅ 已裁切 1:1";
+          } else {
+            base64ImgB = compressedBase64;
+            document.getElementById("previewB").src = compressedBase64;
+            document.getElementById("previewB").classList.remove("hidden");
+            document.getElementById("placeholderB").classList.add("hidden");
+            document.getElementById("statusB").textContent = "✅ 已裁切 1:1";
+          }
+          showToast(`✨ 照片 ${slot} 已完成 1:1 正方形壓縮！`);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==========================================
+    // 4. 建立投票並上傳 Google Drive & Sheets
+    // ==========================================
+    async function createPoll() {
+      const title = document.getElementById("pollTitle").value.trim();
+const deadlineVal = document.getElementById("pollDeadline").value;
+
+      if (!title) return showToast("⚠️ 請先輸入投票題目喔！");
+      if (!base64ImgA || !base64ImgB) return showToast("📷 請拍下或選擇 A、B 兩張照片！");
+      if (!deadlineVal) return showToast("⏰ 請設定截止時間！");
+
+      const btn = document.getElementById("createBtn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="animate-spin">🫧</span> <span>照片上傳雲端中，請稍候...</span>`;
+
+      const pollId = "P" + Date.now().toString().slice(-6);
+      const deadlineISO = new Date(deadlineVal).toISOString();
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "create",
+            pollId: pollId,
+            title: title,
+            imgA: base64ImgA,
+            imgB: base64ImgB,
+            deadline: deadlineISO
+          })
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          currentPollId = pollId;
+          const baseUrl = window.location.href.split("?")[0];
+          const shareUrl = `${baseUrl}?poll=${pollId}`;
+
+          document.getElementById("createdPollBadge").textContent = pollId;
+          document.getElementById("shareUrlInput").value = shareUrl;
+          document.getElementById("shareBox").classList.remove("hidden");
+          showToast("🎉 投票建立成功！快分享給朋友吧！");
+        } else {
+          showToast("❌ 建立失敗：" + (data.error || "未知錯誤"));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast("❌ 連線失敗，請確認 GAS 部署權限為「所有人」");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>🫧 產生專屬投票連結</span>`;
+      }
+    }
+
+    function copyShareUrl() {
+      const baseUrl = window.location.href.split("?")[0];
+      const url = currentPollId ? `${baseUrl}?poll=${currentPollId}` : document.getElementById("shareUrlInput").value;
+      navigator.clipboard.writeText(url).then(() => {
+        showToast("📋 已複製專屬投票連結！");
+      });
+    }
+
+    function enterCurrentPoll() {
+      if (currentPollId) openVoteMode(currentPollId);
+    }
+
+    function jumpToPoll() {
+      const id = document.getElementById("quickJumpId").value.trim();
+      if (!id) return showToast("請輸入 P 開頭的投票編號");
+      openVoteMode(id);
+    }
+
+    function goHome() {
+      clearInterval(countdownTimer);
+      currentPollId = "";
+      currentPollData = null;
+      document.getElementById("voteView").classList.add("hidden");
+      document.getElementById("createView").classList.remove("hidden");
+    }
+
+    // ==========================================
+    // 5. 投票與定時自動開票模式
+    // ==========================================
+    function openVoteMode(pollId) {
+currentPollId = pollId;
+      document.getElementById("createView").classList.add("hidden");
+      document.getElementById("voteView").classList.remove("hidden");
+      loadPollData(pollId, false);
+    }
+
+    async function loadPollData(pollId, showNotify = false) {
+      try {
+        const res = await fetch(`${GAS_API_URL}?poll=${encodeURIComponent(pollId)}`);
+        const data = await res.json();
+
+        if (data.error) {
+          showToast("❌ " + data.error);
+          return;
+        }
+
+        currentPollData = data;
+        renderPoll(data);
+        if (showNotify) showToast("✨ 已更新最新票數！");
+      } catch (err) {
+        console.error(err);
+        showToast("❌ 讀取投票資料失敗");
+      }
+    }
+
+    function renderPoll(data) {
+      document.getElementById("displayTitle").textContent = data.title;
+      document.getElementById("voteImgA").src = data.imgA;
+      document.getElementById("voteImgB").src = data.imgB;
+
+      clearInterval(countdownTimer);
+
+      const checkState = () => {
+        const now = new Date();
+        const deadline = data.deadline ? new Date(data.deadline) : null;
+        const isExpired = deadline && now >= deadline;
+        const isRevealed = data.status === "revealed" || isExpired;
+
+        if (isRevealed) {
+          clearInterval(countdownTimer);
+          showRevealedResults(data);
+        } else {
+          const diff = deadline - now;
+          const hrs = Math.floor(diff / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          const secs = Math.floor((diff % 60000) / 1000);
+          document.getElementById("countdownText").textContent =
+            `⏳ ${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        }
+      };
+
+      checkState();
+      countdownTimer = setInterval(checkState, 1000);
+    }
+
+    async function castVote(choice) {
+      if (!currentPollData) return;
+      const deadline = currentPollData.deadline ? new Date(currentPollData.deadline) : null;
+      if (currentPollData.status === "revealed" || (deadline && new Date() >= deadline)) {
+        return showToast("🔒 投票已截止開票囉！");
+      }
+
+      const votedKey = `voted_${currentPollId}`;
+      if (localStorage.getItem(votedKey)) {
+        return showToast("🫧 你已經投過票囉！等待開票吧～");
+      }
+
+      showToast(`✨ 正在為選項 ${choice} 送出選票...`);
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "vote",
+            pollId: currentPollId,
+            choice: choice
+          })
+        });
+        const result = await res.json();
+        if (result.success) {
+          localStorage.setItem(votedKey, choice);
+showToast(`🎉 投票成功！你投給了選項 ${choice}！`);
+          document.getElementById("subHint").textContent = `✅ 你已投給選項 ${choice}，等待倒數結束自動開票！`;
+          loadPollData(currentPollId, false);
+        } else {
+          showToast("⚠️ " + (result.error || "投票失敗"));
+          loadPollData(currentPollId, false);
+        }
+      } catch (err) {
+        showToast("❌ 投票傳送失敗，請再試一次");
+      }
+    }
+
+    function showRevealedResults(data) {
+      const vA = Number(data.votesA || 0);
+      const vB = Number(data.votesB || 0);
+      const total = vA + vB;
+      const pctA = total === 0 ? 0 : Math.round((vA / total) * 100);
+      const pctB = total === 0 ? 0 : 100 - pctA;
+
+      document.getElementById("statusBadge").innerHTML = `<span>🎉 已開票公布結果</span>`;
+      document.getElementById("countdownText").textContent = "已鎖定開票";
+      document.getElementById("subHint").textContent = "✨ 感謝大家的參與，最終結果出爐！";
+
+      // 顯示遮罩與百分比
+      document.getElementById("resultOverlayA").classList.remove("hidden");
+      document.getElementById("resultOverlayB").classList.remove("hidden");
+      document.getElementById("percentA").textContent = `${pctA}%`;
+      document.getElementById("countA").textContent = `${vA} 票`;
+      document.getElementById("percentB").textContent = `${pctB}%`;
+      document.getElementById("countB").textContent = `${vB} 票`;
+
+      // 勝出者戴皇冠
+      document.getElementById("crownA").classList.toggle("hidden", !(vA > vB));
+      document.getElementById("crownB").classList.toggle("hidden", !(vB > vA));
+
+      // 進度條
+      document.getElementById("resultBarBox").classList.remove("hidden");
+      document.getElementById("totalVotesText").textContent = `總票數：${total} 票`;
+      document.getElementById("barA").style.width = total === 0 ? "50%" : `${pctA}%`;
+      document.getElementById("barB").style.width = total === 0 ? "50%" : `${pctB}%`;
+
+      document.getElementById("btnLabelA").textContent = vA > vB ? "🏆 勝出選項 A" : "選項 A";
+      document.getElementById("btnLabelB").textContent = vB > vA ? "🏆 勝出選項 B" : "選項 B";
+    }
+
+    // ==========================================
+    // 6. 右上角隱藏彩蛋（管理員提前開票）
+    // ==========================================
+    function handleSecretEgg() {
+      const modal = document.getElementById("adminModal");
+      const revealBtn = document.getElementById("revealNowBtn");
+      if (!currentPollId) {
+        revealBtn.classList.add("hidden");
+        document.getElementById("adminDesc").textContent = "目前在建立頁面，進入任一投票後點此彩蛋即可提前開票！";
+      } else {
+        revealBtn.classList.remove("hidden");
+        document.getElementById("adminDesc").textContent = `確定要提前結束「${currentPollId}」並立刻公開票數嗎？`;
+      }
+      modal.classList.remove("hidden");
+    }
+function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
+    }
+
+    async function forceRevealPoll() {
+      if (!currentPollId) return;
+      closeAdminModal();
+      showToast("🪄 正在執行房主提前開票...");
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "reveal",
+            pollId: currentPollId
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast("🎉 已提前開票！");
+          loadPollData(currentPollId, false);
+        }
+      } catch (err) {
+        showToast("❌ 開票請求失敗");
+      }
+    }
+  </script>
+</body>
+</html>
