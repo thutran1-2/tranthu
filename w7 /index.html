@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>校園美食自拍牆 - SnapMap 好友自拍足跡地圖</title>
+  <title>SnapMap 好友自拍足跡地圖 - 日系可愛奶油極簡風</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -12,26 +12,27 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-  <!-- Google Fonts: 圓潤可愛字體 -->
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+  <!-- Google Fonts: 圓潤日系字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            kitty: {
-              light: '#FFF0F5',
-              soft: '#FFD1DC',
-              pink: '#FF69B4',
-              hot: '#FF1493',
-              red: '#E60033',
-              bow: '#FF2A6D',
-              border: '#FFB6C1'
+            cream: {
+              bg: '#FAF6F0',
+              card: '#FFFDF9',
+              soft: '#F3ECE1',
+              border: '#E5D8C5',
+              latte: '#C8A986',
+              caramel: '#9C7349',
+              espresso: '#5C4328',
+              accent: '#D98A5F'
             }
           },
           fontFamily: {
-            sans: ['"Noto Sans TC"', '"Nunito"', 'sans-serif'],
+            sans: ['"Zen Maru Gothic"', '"Noto Sans TC"', 'sans-serif'],
           }
         }
       }
@@ -46,8 +47,9 @@
       height: 100%;
       width: 100%;
       overflow: hidden;
-      font-family: 'Noto Sans TC', 'Nunito', sans-serif;
-      background-color: #FFF0F5;
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #FAF6F0;
+      color: #5C4328;
     }
 
     #map {
@@ -58,49 +60,13 @@
       z-index: 1;
     }
 
-    /* Hello Kitty 風格波點背景裝飾 */
-    .kitty-polka {
-      background-color: #FFF5F8;
-      background-image: radial-gradient(#FFC0CB 2px, transparent 2px);
-      background-size: 18px 18px;
-    }
-
-    /* 可愛蝴蝶結 CSS 裝飾 */
-    .kitty-bow {
-      display: inline-block;
-      position: relative;
-      width: 28px;
-      height: 18px;
-    }
-    .kitty-bow::before,
-    .kitty-bow::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      width: 14px;
-      height: 18px;
-      background: #FF1493;
-      border: 2px solid #880E4F;
-      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
-    }
-    .kitty-bow::before {
-      left: 0;
-      transform: rotate(-15deg);
-    }
-    .kitty-bow::after {
-      right: 0;
-      transform: rotate(15deg);
-    }
-    .kitty-bow-center {
-      position: absolute;
-      top: 4px;
-      left: 9px;
-      width: 10px;
-      height: 10px;
-      background: #FF69B4;
-      border: 2px solid #880E4F;
-      border-radius: 50%;
-      z-index: 2;
+    /* 日系奶油格紋細膩背景 */
+    .cream-grid-bg {
+      background-color: #FFFDF9;
+      background-image:
+        linear-gradient(to right, rgba(229, 216, 197, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(229, 216, 197, 0.25) 1px, transparent 1px);
+      background-size: 20px 20px;
     }
 
     /* 自訂圓形自拍圖釘樣式 */
@@ -114,16 +80,16 @@
       width: 58px;
       height: 58px;
       border-radius: 9999px;
-      background: #FFFFFF;
-      border: 4px solid #FF69B4;
-      box-shadow: 0 6px 16px rgba(255, 20, 147, 0.35);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: #FFFDF9;
+      border: 4px solid #C8A986;
+      box-shadow: 0 8px 18px rgba(92, 67, 40, 0.22);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
       cursor: pointer;
     }
 
     .pin-avatar-wrapper:hover {
-      transform: scale(1.12);
-      border-color: #FF1493;
+      transform: scale(1.1);
+      border-color: #9C7349;
     }
 
     .pin-avatar-wrapper img {
@@ -143,39 +109,27 @@
       transform: translateX(-50%);
       border-width: 8px 7px 0;
       border-style: solid;
-      border-color: #FF69B4 transparent transparent transparent;
-    }
-
-    /* 圖釘上的迷你蝴蝶結 */
-    .pin-mini-bow {
-      position: absolute;
-      top: -8px;
-      left: -6px;
-      font-size: 18px;
-      line-height: 1;
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
-      transform: rotate(-20deg);
-      pointer-events: none;
+      border-color: #C8A986 transparent transparent transparent;
     }
 
     /* 右上角紅色總張數徽章 */
     .pin-count-badge {
       position: absolute;
-      top: -6px;
-      right: -6px;
+      top: -5px;
+      right: -5px;
       min-width: 24px;
       height: 24px;
       padding: 0 6px;
-      background-color: #E60033;
+      background-color: #E53E3E;
       color: #FFFFFF;
       font-size: 12px;
       font-weight: 900;
       border-radius: 9999px;
-      border: 2px solid #FFFFFF;
+      border: 2px solid #FFFDF9;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(230, 0, 51, 0.5);
+      box-shadow: 0 2px 6px rgba(229, 62, 62, 0.45);
       z-index: 10;
     }
 
@@ -187,30 +141,30 @@
     .user-pulse {
       width: 22px;
       height: 22px;
-      background: #FF1493;
-      border: 3px solid #FFFFFF;
+      background: #D98A5F;
+      border: 3px solid #FFFDF9;
       border-radius: 50%;
-      box-shadow: 0 0 0 0 rgba(255, 20, 147, 0.7);
-      animation: pulse-pink 1.8s infinite;
+      box-shadow: 0 0 0 0 rgba(217, 138, 95, 0.7);
+      animation: pulse-cream 1.8s infinite;
     }
-    @keyframes pulse-pink {
+    @keyframes pulse-cream {
       0% {
-        box-shadow: 0 0 0 0 rgba(255, 20, 147, 0.7);
+        box-shadow: 0 0 0 0 rgba(217, 138, 95, 0.75);
       }
       70% {
-        box-shadow: 0 0 0 16px rgba(255, 20, 147, 0);
+        box-shadow: 0 0 0 16px rgba(217, 138, 95, 0);
       }
       100% {
-        box-shadow: 0 0 0 0 rgba(255, 20, 147, 0);
+        box-shadow: 0 0 0 0 rgba(217, 138, 95, 0);
       }
     }
 
-    /* 自訂 Leaflet Popup 氣泡視窗為 Hello Kitty 粉紅風格 */
+    /* 自訂 Leaflet Popup 氣泡視窗為日系奶油極簡風 */
     .leaflet-popup-content-wrapper {
-      background: #FFF9FB;
-      border: 3px solid #FF69B4;
+      background: #FFFDF9;
+      border: 2.5px solid #D8C5AB;
       border-radius: 22px;
-      box-shadow: 0 10px 28px rgba(255, 20, 147, 0.25);
+      box-shadow: 0 12px 28px rgba(92, 67, 40, 0.18);
       padding: 0;
       overflow: hidden;
     }
@@ -219,73 +173,73 @@
       width: 270px !important;
     }
     .leaflet-popup-tip {
-      background: #FF69B4;
+      background: #D8C5AB;
     }
     .leaflet-container a.leaflet-popup-close-button {
-      color: #FF1493;
-      font-size: 20px;
+      color: #5C4328;
+      font-size: 18px;
       font-weight: bold;
-      top: 6px;
+      top: 7px;
       right: 8px;
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 253, 249, 0.9);
+      border: 1px solid #E5D8C5;
       border-radius: 50%;
       width: 26px;
       height: 26px;
-      line-height: 24px;
+      line-height: 23px;
       text-align: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 6px rgba(92, 67, 40, 0.1);
     }
   </style>
 </head>
 <body class="select-none">
 
   <!-- ==================== 1. 登入遮罩 (Modal) ==================== -->
-  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-pink-900/45 backdrop-blur-sm p-4">
-    <div class="kitty-polka relative w-full max-w-md rounded-3xl border-4 border-pink-400 bg-white p-6 sm:p-8 shadow-2xl">
-      <!-- 可愛耳朵與蝴蝶結裝飾 -->
+  <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center bg-[#5C4328]/40 backdrop-blur-sm p-4">
+    <div class="cream-grid-bg relative w-full max-w-md rounded-3xl border-2 border-[#E5D8C5] bg-[#FFFDF9] p-6 sm:p-8 shadow-2xl">
       <div class="flex flex-col items-center text-center mb-6">
-        <div class="inline-flex items-center gap-2 bg-pink-100 border-2 border-pink-300 px-4 py-1.5 rounded-full mb-3 shadow-sm">
-          <span class="kitty-bow"><span class="kitty-bow-center"></span></span>
-          <span class="text-xs font-black tracking-wider text-pink-600">HELLO KITTY EDITION</span>
+        <div class="inline-flex items-center gap-2 bg-[#F3ECE1] border border-[#E5D8C5] px-4 py-1 rounded-full mb-3">
+          <span class="text-sm">🧸</span>
+          <span class="text-xs font-bold tracking-widest text-[#9C7349]">SNAPMAP CREAM EDITION</span>
         </div>
-        <h1 id="appTitleLogin" class="text-2xl sm:text-3xl font-black text-pink-600 tracking-tight">
-          🎀 校園美食自拍牆 🎀
+        <h1 id="appTitleLogin" class="text-2xl sm:text-3xl font-black text-[#5C4328] tracking-tight">
+          🥐 校園美食自拍牆
         </h1>
-        <p class="text-sm text-pink-500 font-medium mt-1">
-          和好友一起在地圖上留下最可愛的美食自拍足跡！
+        <p class="text-sm text-[#8C7154] font-medium mt-1.5">
+          與好友共享溫暖日常，在地圖上收集每一張自拍足跡
         </p>
       </div>
 
       <form id="loginForm" class="space-y-4">
         <div>
-          <label class="block text-sm font-bold text-pink-700 mb-1.5">🐱 你的可愛暱稱</label>
+          <label class="block text-sm font-bold text-[#5C4328] mb-1.5">☕ 你的暱稱</label>
           <input
             type="text"
             id="nicknameInput"
             required
             maxlength="16"
-            placeholder="例如：Kitty小吃貨、美樂蒂..."
-            class="w-full rounded-2xl border-2 border-pink-300 bg-white px-4 py-3 text-gray-800 font-bold placeholder-pink-300 focus:border-pink-500 focus:outline-none focus:ring-4 focus:ring-pink-200 transition"
+            placeholder="例如：奶油捲、拿鐵控..."
+            class="w-full rounded-2xl border-2 border-[#E5D8C5] bg-[#FAF6F0] px-4 py-3 text-[#5C4328] font-bold placeholder-[#C2B097] focus:border-[#C8A986] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#E5D8C5]/50 transition"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-bold text-pink-700 mb-1.5">🔑 房間代碼 (Room Code)</label>
+          <label class="block text-sm font-bold text-[#5C4328] mb-1.5">🗝️ 房間代碼 (Room Code)</label>
           <input
             type="text"
             id="roomCodeInput"
             required
             maxlength="24"
-            placeholder="輸入相同代碼與好友連線（如：food2026）"
-            class="w-full rounded-2xl border-2 border-pink-300 bg-white px-4 py-3 text-gray-800 font-bold placeholder-pink-300 focus:border-pink-500 focus:outline-none focus:ring-4 focus:ring-pink-200 transition"
+            placeholder="輸入相同代碼與好友連線（如：cafe01）"
+            class="w-full rounded-2xl border-2 border-[#E5D8C5] bg-[#FAF6F0] px-4 py-3 text-[#5C4328] font-bold placeholder-[#C2B097] focus:border-[#C8A986] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#E5D8C5]/50 transition"
           />
         </div>
 
         <button
           type="submit"
-          class="w-full mt-2 rounded-2xl bg-gradient-to-r from-pink-400 via-pink-500 to-rose-500 py-3.5 text-lg font-black text-white shadow-lg shadow-pink-300 hover:brightness-105 active:scale-95 transition flex items-center justify-center gap-2"
+          class="w-full mt-2 rounded-2xl bg-[#C8A986] hover:bg-[#B8956E] py-3.5 text-lg font-black text-white shadow-lg shadow-[#C8A986]/40 active:scale-95 transition flex items-center justify-center gap-2"
         >
-          <span>🎀 進入美食自拍地圖</span>
+          <span>✨ 進入自拍足跡地圖</span>
         </button>
       </form>
     </div>
@@ -295,35 +249,35 @@
   <div id="map"></div>
 
   <!-- ==================== 3. 頂部懸浮控制列 ==================== -->
-  <header id="topBar" class="hidden fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-3xl border-3 border-pink-300 bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-lg shadow-pink-200/60">
+  <header id="topBar" class="hidden fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-3xl border-2 border-[#E5D8C5] bg-[#FFFDF9]/95 backdrop-blur-md px-4 py-2.5 shadow-lg shadow-[#5C4328]/10">
     <div class="flex items-center gap-2.5">
-      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-pink-100 border-2 border-pink-400 text-xl shadow-inner">
-        🎀
+      <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3ECE1] border border-[#E5D8C5] text-xl">
+        🥐
       </div>
       <div>
         <div class="flex items-center gap-1.5">
-          <span id="appTitleHeader" class="font-black text-pink-600 text-sm sm:text-base">校園美食自拍牆</span>
-          <span class="rounded-full bg-pink-500 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
+          <span id="appTitleHeader" class="font-black text-[#5C4328] text-sm sm:text-base">校園美食自拍牆</span>
+          <span class="rounded-full bg-[#C8A986] px-2.5 py-0.5 text-[11px] font-bold text-white">
             房號：<span id="displayRoomCode">-</span>
           </span>
         </div>
-        <div class="text-xs font-bold text-pink-500">
-          嗨，<span id="displayUserName" class="text-pink-700 underline decoration-pink-300">-</span>！點擊地圖可微調位置
+        <div class="text-xs font-bold text-[#8C7154]">
+          嗨，<span id="displayUserName" class="text-[#5C4328] underline decoration-[#C8A986]">-</span>！點擊地圖可微調座標
         </div>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
       <!-- 同步狀態指示燈 -->
-      <div id="syncIndicator" class="hidden sm:flex items-center gap-1 rounded-full bg-pink-50 border border-pink-200 px-2.5 py-1 text-xs font-bold text-pink-500">
-        <span class="h-2 w-2 rounded-full bg-pink-500 animate-ping"></span>
-        <span>即時同步中</span>
+      <div id="syncIndicator" class="hidden sm:flex items-center gap-1.5 rounded-full bg-[#FAF6F0] border border-[#E5D8C5] px-3 py-1 text-xs font-bold text-[#9C7349]">
+        <span class="h-2 w-2 rounded-full bg-[#D98A5F] animate-ping"></span>
+        <span>每 5 秒同步</span>
       </div>
 
       <button
         id="copyInviteBtn"
         type="button"
-        class="rounded-2xl bg-pink-100 hover:bg-pink-200 active:scale-95 border-2 border-pink-300 px-3.5 py-2 text-xs sm:text-sm font-black text-pink-700 transition flex items-center gap-1.5 shadow-sm"
+        class="rounded-2xl bg-[#F3ECE1] hover:bg-[#E8DEC9] active:scale-95 border border-[#D8C5AB] px-3.5 py-2 text-xs sm:text-sm font-black text-[#5C4328] transition flex items-center gap-1.5"
       >
         <span>🔗</span>
         <span>複製邀請連結</span>
@@ -337,7 +291,7 @@
     <button
       id="relocateBtn"
       type="button"
-      class="rounded-full bg-white hover:bg-pink-50 active:scale-95 border-3 border-pink-400 px-4 py-3.5 text-sm sm:text-base font-black text-pink-600 shadow-xl shadow-pink-200/70 transition flex items-center gap-1.5"
+      class="rounded-full bg-[#FFFDF9] hover:bg-[#F3ECE1] active:scale-95 border-2 border-[#C8A986] px-4 py-3.5 text-sm sm:text-base font-black text-[#5C4328] shadow-xl shadow-[#5C4328]/15 transition flex items-center gap-1.5"
       title="重新取得 GPS 定位"
     >
       <span class="text-lg">🎯</span>
@@ -348,7 +302,7 @@
     <button
       id="selfieBtn"
       type="button"
-      class="rounded-full bg-gradient-to-r from-pink-500 via-rose-500 to-pink-600 hover:brightness-105 active:scale-95 border-3 border-white px-6 py-3.5 text-sm sm:text-base font-black text-white shadow-xl shadow-pink-400/60 transition flex items-center gap-2"
+      class="rounded-full bg-[#9C7349] hover:bg-[#87613B] active:scale-95 border-2 border-[#FFFDF9] px-6 py-3.5 text-sm sm:text-base font-black text-white shadow-xl shadow-[#5C4328]/25 transition flex items-center gap-2"
     >
       <span class="text-xl">📸</span>
       <span>在此地自拍打卡</span>
@@ -365,34 +319,34 @@
   </footer>
 
   <!-- ==================== 5. 拍照預覽與留言發佈視窗 (Modal) ==================== -->
-  <div id="previewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-pink-950/60 backdrop-blur-sm p-4">
-    <div class="kitty-polka w-full max-w-sm rounded-3xl border-4 border-pink-400 bg-white p-5 shadow-2xl">
+  <div id="previewModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#5C4328]/50 backdrop-blur-sm p-4">
+    <div class="cream-grid-bg w-full max-w-sm rounded-3xl border-2 border-[#E5D8C5] bg-[#FFFDF9] p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-black text-pink-600 flex items-center gap-1.5">
-          <span>🎀</span> <span>預覽可愛美食自拍</span>
+        <h2 class="text-lg font-black text-[#5C4328] flex items-center gap-1.5">
+          <span>📷</span> <span>預覽自拍足跡</span>
         </h2>
-        <button id="cancelPreviewBtn" type="button" class="h-8 w-8 rounded-full bg-pink-100 text-pink-600 font-black hover:bg-pink-200">
+        <button id="cancelPreviewBtn" type="button" class="h-8 w-8 rounded-full bg-[#F3ECE1] text-[#5C4328] font-black hover:bg-[#E5D8C5]">
           ✕
         </button>
       </div>
 
       <!-- 壓縮後的自拍預覽圖 -->
-      <div class="relative w-full aspect-square rounded-2xl overflow-hidden border-3 border-pink-300 bg-pink-50 mb-3 shadow-inner">
+      <div class="relative w-full aspect-square rounded-2xl overflow-hidden border-2 border-[#E5D8C5] bg-[#FAF6F0] mb-3 shadow-inner">
         <img id="previewImage" src="" alt="自拍預覽" class="w-full h-full object-cover" />
-        <div class="absolute bottom-2 right-2 rounded-full bg-pink-500/90 px-2.5 py-0.5 text-[11px] font-bold text-white">
+        <div class="absolute bottom-2 right-2 rounded-full bg-[#5C4328]/85 px-2.5 py-0.5 text-[11px] font-bold text-[#FFFDF9]">
           📍 <span id="previewCoords">定位中</span>
         </div>
       </div>
 
       <!-- 心情留言輸入 -->
       <div class="mb-4">
-        <label class="block text-xs font-black text-pink-700 mb-1">💬 寫下一句美食心情留言：</label>
+        <label class="block text-xs font-black text-[#5C4328] mb-1">✏️ 寫下一句心情留言：</label>
         <input
           type="text"
           id="captionInput"
           maxlength="60"
-          placeholder="這家的草莓鬆餅超好吃！🍓"
-          class="w-full rounded-2xl border-2 border-pink-300 bg-white px-3.5 py-2.5 text-sm font-bold text-gray-800 placeholder-pink-300 focus:border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-200"
+          placeholder="這間奶油可頌太療癒了 🥐"
+          class="w-full rounded-2xl border-2 border-[#E5D8C5] bg-[#FAF6F0] px-3.5 py-2.5 text-sm font-bold text-[#5C4328] placeholder-[#C2B097] focus:border-[#C8A986] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#E5D8C5]"
         />
       </div>
 
@@ -400,16 +354,16 @@
         <button
           id="retakeBtn"
           type="button"
-          class="flex-1 rounded-2xl border-2 border-pink-300 bg-pink-50 py-2.5 text-sm font-black text-pink-600 hover:bg-pink-100 active:scale-95 transition"
+          class="flex-1 rounded-2xl border border-[#D8C5AB] bg-[#F3ECE1] py-2.5 text-sm font-black text-[#5C4328] hover:bg-[#E8DEC9] active:scale-95 transition"
         >
           🔄 重拍一張
         </button>
         <button
           id="publishBtn"
           type="button"
-          class="flex-[1.5] rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 py-2.5 text-sm font-black text-white shadow-md shadow-pink-300 hover:brightness-105 active:scale-95 transition flex items-center justify-center gap-1"
+          class="flex-[1.5] rounded-2xl bg-[#9C7349] hover:bg-[#87613B] py-2.5 text-sm font-black text-white shadow-md shadow-[#5C4328]/20 active:scale-95 transition flex items-center justify-center gap-1"
         >
-          <span>🚀 發佈到地圖</span>
+          <span>🕊️ 發佈到地圖</span>
         </button>
       </div>
     </div>
@@ -417,7 +371,7 @@
 
   <!-- 輕量提示 Toast -->
   <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-300">
-    <div id="toastText" class="rounded-full bg-pink-600/95 border-2 border-white px-5 py-2 text-xs sm:text-sm font-black text-white shadow-lg">
+    <div id="toastText" class="rounded-full bg-[#5C4328]/95 border border-[#E5D8C5] px-5 py-2 text-xs sm:text-sm font-bold text-[#FFFDF9] shadow-lg">
       提示訊息
     </div>
   </div>
@@ -427,20 +381,20 @@
     // 【一、我的自訂風格與色系（請學生修改這 3 行即可）】
     // =========================================================================
     const SITE_THEME_TITLE = "校園美食自拍牆";
-    const VISUAL_STYLE = "HelloKitty";
-    const PRIMARY_COLOR_HEX = "#FF69B4"; // 粉紅色
+    const VISUAL_STYLE = "日系可愛奶油極簡風";
+    const PRIMARY_COLOR_HEX = "#C8A986"; // 溫柔奶油拿鐵色
 
     // =========================================================================
     // 【三、後端 API 串接規格（嚴格鎖定，不可修改欄位與參數名稱）】
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyGjZNJAWk2EN5ReOgbbRjB9udazdhJszeBH9VMC6tsrNcQVrsNa61z4WYKJ6NGicxy9w/exec";
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbyIMMXZ-0jCF38YleQz4qZv0l9wkD6U_qyqSf-She0Y8lGMf4vje6CT87Ze_iUtZQhhDg/exec";
 
     // =========================================================================
     // 全域狀態變數
     // =========================================================================
     let map = null;
     let userMarker = null;
-    let currentLat = 22.7725; // 預設座標（高雄燕巢周邊，定位成功後自動更新）
+    let currentLat = 22.7725;
     let currentLng = 120.4015;
     let roomCode = "";
     let userName = "";
@@ -450,14 +404,14 @@
     // 儲存地圖上的群組圖釘與輪播狀態
     let pinClusterMarkers = [];
     let activeCarouselInterval = null;
-    let openClusterKey = null; // 記錄目前開啟的群組位置 key，避免背景更新時關閉 Popup
+    let openClusterKey = null;
 
     // 套用標題文字
-    document.getElementById("appTitleLogin").textContent = `🎀 ${SITE_THEME_TITLE} 🎀`;
+    document.getElementById("appTitleLogin").textContent = `🥐 ${SITE_THEME_TITLE}`;
     document.getElementById("appTitleHeader").textContent = SITE_THEME_TITLE;
 
     // =========================================================================
-    // 工具函式：顯示可愛粉紅提示訊息 (Toast)
+    // 工具函式：顯示提示訊息 (Toast)
     // =========================================================================
     let toastTimeout = null;
     function showToast(msg) {
@@ -512,7 +466,7 @@
       document.getElementById("topBar").classList.remove("hidden");
       document.getElementById("bottomBar").classList.remove("hidden");
 
-      // 初始化地圖並強制刷新尺寸避免灰屏
+      // 初始化地圖並呼叫 map.invalidateSize() 避免地圖灰屏
       initMap();
       setTimeout(() => {
         if (map) map.invalidateSize();
@@ -532,7 +486,7 @@
       if (map) return;
 
       map = L.map("map", {
-        zoomControl: false // 隱藏預設左上角縮放鈕，避免與頂部控制列重疊
+        zoomControl: false
       }).setView([currentLat, currentLng], 16);
 
       // 嚴格使用 OpenStreetMap 官方圖磚
@@ -541,7 +495,6 @@
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       }).addTo(map);
 
-      // 將縮放控制鈕放在右側中間
       L.control.zoom({ position: "topright" }).addTo(map);
 
       // 建立目前位置標記
@@ -560,7 +513,7 @@
       // 允許使用者「點擊地圖任意位置」手動微調打卡座標
       map.on("click", function (e) {
         updateCurrentPosition(e.latlng.lat, e.latlng.lng, false);
-        showToast("📍 已手動微調你的打卡座標！");
+        showToast("📍 已手動微調你的打卡位置");
       });
 
       // 監聽 Popup 關閉時清除自動輪播計時器
@@ -595,11 +548,11 @@
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           updateCurrentPosition(pos.coords.latitude, pos.coords.longitude, true);
-          if (!isInitial) showToast("🎀 已更新至最新 GPS 位置！");
+          if (!isInitial) showToast("🧸 已更新至最新 GPS 位置");
         },
         (err) => {
           console.warn("GPS 定位失敗:", err);
-          showToast("📍 無法取得 GPS，可直接在點擊地圖任意位置打卡");
+          showToast("📍 無法取得 GPS，可直接點擊地圖任意位置打卡");
         },
         { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
       );
@@ -610,16 +563,15 @@
       const shareUrl = window.location.href;
       try {
         await navigator.clipboard.writeText(shareUrl);
-        showToast("🎀 邀請連結已複製！快傳給好友一起打卡吧～");
+        showToast("☕ 邀請連結已複製，快分享給好友吧！");
       } catch (err) {
-        // 備援複製方式
         const tempInput = document.createElement("input");
         tempInput.value = shareUrl;
         document.body.appendChild(tempInput);
         tempInput.select();
         document.execCommand("copy");
         document.body.removeChild(tempInput);
-        showToast("🎀 邀請連結已複製！");
+        showToast("☕ 邀請連結已複製！");
       }
     });
 
@@ -634,7 +586,7 @@
     const cameraInput = document.getElementById("cameraInput");
 
     document.getElementById("selfieBtn").addEventListener("click", () => {
-      cameraInput.value = ""; // 清空讓同一張或連續拍照都能觸發 change
+      cameraInput.value = "";
       cameraInput.click();
     });
 
@@ -693,7 +645,7 @@
       reader.readAsDataURL(file);
     });
 
-    // 送出打卡資料到 GAS 後端 (POST)
+    // 送出打卡資料到 GAS 後端 (POST)[cite: 2]
     document.getElementById("publishBtn").addEventListener("click", async function () {
       if (!selfieBase64) return;
 
@@ -702,7 +654,7 @@
       publishBtn.disabled = true;
       publishBtn.innerHTML = '<span>⏳ 上傳中...</span>';
 
-      const captionText = document.getElementById("captionInput").value.trim() || "在這裡發現超棒美食！🎀";
+      const captionText = document.getElementById("captionInput").value.trim() || "在這裡打卡！";
 
       try {
         const payload = {
@@ -724,7 +676,7 @@
         if (result && result.success) {
           document.getElementById("previewModal").classList.add("hidden");
           selfieBase64 = "";
-          showToast("🎉 打卡成功！已貼上校園美食自拍牆！");
+          showToast("🥐 打卡成功！已釘上自拍足跡地圖");
           await fetchPinsFromServer();
         } else {
           throw new Error((result && result.error) || "伺服器回傳失敗");
@@ -739,7 +691,7 @@
     });
 
     // =========================================================================
-    // 5. 讀取資料 (GET)、50 公尺內分群與圓形自拍圖釘 + Popup 自動輪播
+    // 5. 讀取資料 (GET)、50 公尺內分群與圓形自拍圖釘 + Popup 自動輪播[cite: 2]
     // =========================================================================
 
     // 計算兩組經緯度距離（公尺）- Haversine 公式
@@ -759,7 +711,6 @@
     // 將 50 公尺內的打卡點自動合併為同一組
     function groupPinsByDistance(pins, maxDistanceMeters = 50) {
       const clusters = [];
-      // 讓最新的照片排在前面
       const sortedPins = [...pins].reverse();
 
       sortedPins.forEach((pin) => {
@@ -810,7 +761,7 @@
     function renderPinClusters(pins) {
       const clusters = groupPinsByDistance(pins, 50);
 
-      // 若目前有使用者正在瀏覽某個 Popup，暫時保留該 Popup 體驗，避免每 5 秒強制關閉打斷觀看
+      // 若使用者正在瀏覽某個 Popup，暫時保留避免背景每 5 秒同步打斷觀看
       if (openClusterKey) {
         return;
       }
@@ -823,15 +774,14 @@
         const coverPin = cluster.items[0];
         const totalCount = cluster.items.length;
 
-        // 建立圓形自拍大頭貼圖釘 HTML（多張時右上角顯示紅色總張數徽章）
+        // 多張時右上角顯示總張數紅色徽章
         const badgeHtml = totalCount > 1
           ? `<div class="pin-count-badge">${totalCount}</div>`
           : "";
 
         const iconHtml = `
           <div class="pin-avatar-wrapper">
-            <span class="pin-mini-bow">🎀</span>
-            <img src="${escapeHtml(coverPin.photoUrl)}" alt="${escapeHtml(coverPin.userName)}" onerror="this.src='https://placehold.co/200x200/FFB6C1/FFFFFF?text=Kitty'" />
+            <img src="${escapeHtml(coverPin.photoUrl)}" alt="${escapeHtml(coverPin.userName)}" onerror="this.src='https://placehold.co/200x200/F3ECE1/5C4328?text=Snap'" />
             ${badgeHtml}
           </div>
         `;
@@ -846,7 +796,6 @@
 
         const marker = L.marker([cluster.lat, cluster.lng], { icon: customIcon }).addTo(map);
 
-        // 綁定 Popup 氣泡視窗（嚴格遵守 DOM 建立 + disableClickPropagation + popup.setContent）
         const popup = L.popup({
           maxWidth: 280,
           minWidth: 270,
@@ -880,7 +829,7 @@
 
         // 外層容器
         const container = document.createElement("div");
-        container.className = "flex flex-col bg-pink-50/60 text-gray-800 select-none";
+        container.className = "flex flex-col bg-[#FFFDF9] text-[#5C4328] select-none";
 
         // 阻擋點擊穿透到地圖底圖
         L.DomEvent.disableClickPropagation(container);
@@ -888,14 +837,14 @@
 
         // 1. 頂部標題列：暱稱與時間
         const header = document.createElement("div");
-        header.className = "flex items-center justify-between bg-gradient-to-r from-pink-400 to-rose-400 px-3.5 py-2 text-white pr-9";
+        header.className = "flex items-center justify-between bg-[#F3ECE1] border-b border-[#E5D8C5] px-3.5 py-2 pr-9";
 
         const nameWrap = document.createElement("div");
-        nameWrap.className = "flex items-center gap-1.5 font-black text-sm truncate";
-        nameWrap.textContent = `🐱 ${item.userName || "神祕好友"}`;
+        nameWrap.className = "flex items-center gap-1.5 font-black text-sm text-[#5C4328] truncate";
+        nameWrap.textContent = `🧸 ${item.userName || "好友"}`;
 
         const timeTag = document.createElement("span");
-        timeTag.className = "text-[11px] font-bold bg-white/25 px-2 py-0.5 rounded-full shrink-0";
+        timeTag.className = "text-[11px] font-bold bg-[#FFFDF9] border border-[#E5D8C5] text-[#8C7154] px-2 py-0.5 rounded-full shrink-0";
         timeTag.textContent = item.timestamp || "";
 
         header.appendChild(nameWrap);
@@ -904,22 +853,22 @@
 
         // 2. 自拍照片區
         const imgBox = document.createElement("div");
-        imgBox.className = "relative w-full h-56 bg-pink-100 overflow-hidden";
+        imgBox.className = "relative w-full h-56 bg-[#FAF6F0] overflow-hidden";
 
         const img = document.createElement("img");
         img.src = item.photoUrl;
         img.alt = item.userName || "自拍照";
         img.className = "w-full h-full object-cover";
         img.onerror = function () {
-          this.src = "https://placehold.co/400x400/FFB6C1/FFFFFF?text=Hello+Kitty";
+          this.src = "https://placehold.co/400x400/F3ECE1/5C4328?text=SnapMap";
         };
         imgBox.appendChild(img);
 
         // 張數指示標籤 (例如 1 / 3)
         if (total > 1) {
           const counterBadge = document.createElement("div");
-          counterBadge.className = "absolute bottom-2 right-2 rounded-full bg-pink-600/90 border border-white px-2.5 py-0.5 text-[11px] font-black text-white shadow";
-          counterBadge.textContent = `🎀 ${index + 1} / ${total}`;
+          counterBadge.className = "absolute bottom-2 right-2 rounded-full bg-[#5C4328]/85 border border-[#FFFDF9] px-2.5 py-0.5 text-[11px] font-bold text-[#FFFDF9] shadow";
+          counterBadge.textContent = `${index + 1} / ${total}`;
           imgBox.appendChild(counterBadge);
         }
 
@@ -927,21 +876,21 @@
 
         // 3. 心情留言區
         const body = document.createElement("div");
-        body.className = "p-3 bg-white";
+        body.className = "p-3 bg-[#FFFDF9]";
 
         const captionP = document.createElement("p");
-        captionP.className = "text-sm font-bold text-pink-900 leading-snug break-words";
+        captionP.className = "text-sm font-bold text-[#5C4328] leading-snug break-words";
         captionP.textContent = `「${item.caption || "在這裡打卡！"}」`;
         body.appendChild(captionP);
 
         // 4. 多張照片時顯示「◀ 上一張 / 下一張 ▶」手動切換按鈕
         if (total > 1) {
           const navRow = document.createElement("div");
-          navRow.className = "mt-2.5 pt-2 border-t border-pink-100 flex items-center justify-between gap-2";
+          navRow.className = "mt-2.5 pt-2 border-t border-[#F3ECE1] flex items-center justify-between gap-2";
 
           const prevBtn = document.createElement("button");
           prevBtn.type = "button";
-          prevBtn.className = "flex-1 rounded-xl bg-pink-100 hover:bg-pink-200 active:scale-95 py-1.5 text-xs font-black text-pink-700 transition";
+          prevBtn.className = "flex-1 rounded-xl bg-[#F3ECE1] hover:bg-[#E8DEC9] active:scale-95 py-1.5 text-xs font-black text-[#5C4328] transition";
           prevBtn.textContent = "◀ 上一張";
           L.DomEvent.on(prevBtn, "click", function (ev) {
             L.DomEvent.stopPropagation(ev);
@@ -952,7 +901,7 @@
 
           const nextBtn = document.createElement("button");
           nextBtn.type = "button";
-          nextBtn.className = "flex-1 rounded-xl bg-pink-500 hover:bg-pink-600 active:scale-95 py-1.5 text-xs font-black text-white transition";
+          nextBtn.className = "flex-1 rounded-xl bg-[#C8A986] hover:bg-[#B8956E] active:scale-95 py-1.5 text-xs font-black text-white transition";
           nextBtn.textContent = "下一張 ▶";
           L.DomEvent.on(nextBtn, "click", function (ev) {
             L.DomEvent.stopPropagation(ev);
@@ -968,7 +917,7 @@
 
         container.appendChild(body);
 
-        // 必須呼叫 popup.setContent() 更新，不可直接替換 outerHTML
+        // 呼叫 popup.setContent() 更新，不替換 outerHTML
         popup.setContent(container);
       }
 
