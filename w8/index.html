@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>W8 專題：深夜咖啡館 Pomodoro 專注工作站</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Zen Maru Gothic', 'Noto Sans TC', sans-serif;
+      background-color: #1C1917;
+      color: #F5F5F4;
+    }
+    .progress-ring__circle {
+      transition: stroke-dashoffset 0.35s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-stone-800 via-stone-900 to-black">
+
+  <!-- Header -->
+  <header class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-3 mb-6 bg-stone-800/70 backdrop-blur-md border border-stone-700/80 rounded-3xl px-6 py-4 shadow-xl">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl">
+        ☕
+      </div>
+      <div>
+        <span class="text-[11px] font-bold tracking-widest text-amber-400 uppercase">WEEK 8 PROJECT • FOCUS STUDIO</span>
+        <h1 class="text-lg sm:text-xl font-black text-stone-100">深夜咖啡館 Pomodoro 專注工作站</h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="bg-stone-900/90 border border-stone-700 rounded-2xl px-4 py-2 text-right">
+        <div class="text-[11px] text-stone-400 font-bold">今日累計專注</div>
+        <div class="text-sm sm:text-base font-black text-amber-400"><span id="totalMinutes">0</span> 分鐘 (<span id="totalSessions">0</span> 顆番茄)</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid -->
+  <main class="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- 左側：計時器與環境音效 (7 cols) -->
+    <section class="lg:col-span-7 bg-stone-800/60 backdrop-blur-md border border-stone-700/80 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between shadow-2xl">
+      <!-- 模式切換按鈕 -->
+      <div class="flex items-center gap-2 bg-stone-900/90 p-1.5 rounded-2xl border border-stone-700 w-full max-w-sm">
+        <button data-mode="focus" class="mode-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-stone-950 transition">
+          🔥 深度專注 (25m)
+        </button>
+        <button data-mode="short" class="mode-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-400 hover:text-stone-200 transition">
+          🍵 短暫休息 (5m)
+        </button>
+        <button data-mode="long" class="mode-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-400 hover:text-stone-200 transition">
+          🌙 長休息 (15m)
+        </button>
+      </div>
+
+      <!-- SVG 圓形進度計時器 -->
+      <div class="relative my-8 flex items-center justify-center">
+        <svg class="w-60 h-60 sm:w-64 sm:h-64" viewBox="0 0 260 260">
+          <circle class="text-stone-700/60" stroke-width="10" stroke="currentColor" fill="transparent" r="115" cx="130" cy="130" />
+          <circle id="progressCircle" class="progress-ring__circle text-amber-400" stroke-width="10" stroke-linecap="round" stroke="currentColor" fill="transparent" r="115" cx="130" cy="130" />
+        </svg>
+        <div class="absolute flex flex-col items-center text-center">
+          <span id="statusBadge" class="text-xs font-bold tracking-widest text-amber-400/90 uppercase mb-1">READY TO FOCUS</span>
+          <div id="timerDisplay" class="text-5xl sm:text-6xl font-black tracking-tight text-stone-100 tabular-nums">
+            25:00
+          </div>
+          <p id="activeTaskLabel" class="mt-2 text-xs font-medium text-stone-400 max-w-[180px] truncate">
+            尚未選擇專注任務
+          </p>
+        </div>
+      </div>
+
+      <!-- 控制按鈕 -->
+      <div class="flex items-center gap-3 w-full max-w-sm">
+        <button id="startPauseBtn" class="flex-[2] py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 text-stone-950 font-black text-base shadow-lg shadow-amber-500/20 transition">
+          ▶ 開始專注
+        </button>
+        <button id="resetBtn" class="flex-1 py-3.5 rounded-2xl bg-stone-700 hover:bg-stone-600 active:scale-95 text-stone-200 font-bold text-sm transition">
+          ↺ 重置
+        </button>
+      </div>
+
+      <!-- Web Audio API 環境白噪音播放器 -->
+      <div class="w-full mt-7 pt-5 border-t border-stone-700/80">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold text-stone-400">🎧 咖啡館環境白噪音 (Web Audio API 即時合成)</span>
+          <span id="soundStatus" class="text-[11px] font-bold text-stone-500">已靜音</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-sound="rain" class="sound-btn py-2.5 px-3 rounded-xl bg-stone-900/80 hover:bg-stone-700 border border-stone-700 text-xs font-bold text-stone-300 transition">
+            🌧️ 窗外細雨
+          </button>
+          <button data-sound="cafe" class="sound-btn py-2.5 px-3 rounded-xl bg-stone-900/80 hover:bg-stone-700 border border-stone-700 text-xs font-bold text-stone-300 transition">
+            📻 溫暖褐噪音
+          </button>
+          <button data-sound="off" class="sound-btn py-2.5 px-3 rounded-xl bg-stone-700/80 border border-amber-500/50 text-xs font-bold text-amber-300 transition">
+            🔇 關閉音效
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右側：待辦任務清單 (5 cols) -->
+    <section class="lg:col-span-5 bg-stone-800/60 backdrop-blur-md border border-stone-700/80 rounded-3xl p-6 flex flex-col justify-between shadow-2xl">
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-black text-stone-100 flex items-center gap-2">
+            <span>📋</span> <span>今日待辦任務</span>
+          </h2>
+          <span id="taskCounter" class="text-xs font-bold bg-stone-900 text-stone-400 px-2.5 py-1 rounded-full border border-stone-700">
+            0 / 0 完成
+          </span>
+        </div>
+
+        <!-- 新增任務表單 -->
+        <form id="taskForm" class="flex gap-2 mb-4">
+          <input
+            type="text"
+            id="taskInput"
+            required
+            maxlength="40"
+            placeholder="輸入任務（點擊任務可設為當前目標）"
+            class="flex-1 bg-stone-900/90 border border-stone-700 rounded-xl px-3.5 py-2.5 text-sm text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-400"
+          />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-sm shrink-0 transition">
+            ＋ 新增
+          </button>
+        </form>
+
+        <!-- 任務列表 -->
+        <ul id="taskList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+          <!-- JS 動態生成 -->
+        </ul>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-stone-700/80 flex justify-between items-center text-xs text-stone-400">
+        <span>資料自動儲存於瀏覽器</span>
+        <button id="clearCompletedBtn" class="text-stone-400 hover:text-rose-400 font-bold transition">
+          清除已完成任務
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. 計時器狀態與 SVG 圓環計算
+    // =========================================================================
+    const MODES = {
+      focus: { minutes: 25, label: "READY TO FOCUS", color: "text-amber-400" },
+      short: { minutes: 5, label: "SHORT BREAK", color: "text-emerald-400" },
+      long: { minutes: 15, label: "LONG BREAK", color: "text-sky-400" }
+    };
+
+    let currentMode = "focus";
+    let totalSeconds = MODES.focus.minutes * 60;
+    let remainingSeconds = totalSeconds;
+    let timerInterval = null;
+    let isRunning = false;
+
+    const circle = document.getElementById("progressCircle");
+    const radius = circle.r.baseVal.value;
+    const circumference = radius * 2 * Math.PI;
+    circle.style.strokeDasharray = `${circumference} ${circumference}`;
+    circle.style.strokeDashoffset = 0;
+
+    function setProgress(percent) {
+      const offset = circumference - (percent / 100) * circumference;
+      circle.style.strokeDashoffset = offset;
+    }
+
+    function updateTimerUI() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+      const secs = String(remainingSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
+      document.title = `(${mins}:${secs}) 深夜咖啡館 Pomodoro`;
+
+      const percent = (remainingSeconds / totalSeconds) * 100;
+      setProgress(percent);
+    }
+
+    // =========================================================================
+    // 2. 番茄鐘統計 (LocalStorage)
+    // =========================================================================
+    let stats = JSON.parse(localStorage.getItem("w8_pomodoro_stats") || '{"sessions":0,"minutes":0}');
+
+    function renderStats() {
+      document.getElementById("totalSessions").textContent = stats.sessions;
+      document.getElementById("totalMinutes").textContent = stats.minutes;
+    }
+    renderStats();
+
+    function playBellChime() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+      osc.frequency.exponentialRampToValueAtTime(1046.5, ctx.currentTime + 0.4); // C6
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.2);
+    }
+
+    // =========================================================================
+    // 3. 計時器控制邏輯
+    // =========================================================================
+    const startPauseBtn = document.getElementById("startPauseBtn");
+
+    function switchMode(mode) {
+      clearInterval(timerInterval);
+      isRunning = false;
+      currentMode = mode;
+      totalSeconds = MODES[mode].minutes * 60;
+      remainingSeconds = totalSeconds;
+
+      document.getElementById("statusBadge").textContent = MODES[mode].label;
+      startPauseBtn.textContent = "▶ 開始計時";
+
+      circle.classList.remove("text-amber-400", "text-emerald-400", "text-sky-400");
+      circle.classList.add(MODES[mode].color);
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        if (btn.dataset.mode === mode) {
+          btn.className = "mode-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-black bg-amber-500 text-stone-950 transition";
+        } else {
+          btn.className = "mode-btn flex-1 py-2 rounded-xl text-xs sm:text-sm font-bold text-stone-400 hover:text-stone-200 transition";
+        }
+      });
+
+      updateTimerUI();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+    });
+
+    startPauseBtn.addEventListener("click", () => {
+      if (isRunning) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        startPauseBtn.textContent = "▶ 繼續專注";
+        document.getElementById("statusBadge").textContent = "PAUSED";
+      } else {
+        isRunning = true;
+        startPauseBtn.textContent = "⏸ 暫停";
+        document.getElementById("statusBadge").textContent = currentMode === "focus" ? "FOCUSING..." : "RESTING...";
+
+        timerInterval = setInterval(() => {
+          remainingSeconds--;
+          updateTimerUI();
+
+          if (remainingSeconds <= 0) {
+            clearInterval(timerInterval);
+            isRunning = false;
+            playBellChime();
+
+            if (currentMode === "focus") {
+              stats.sessions += 1;
+              stats.minutes += MODES.focus.minutes;
+              localStorage.setItem("w8_pomodoro_stats", JSON.stringify(stats));
+              renderStats();
+              alert("🎉 恭喜完成一個 25 分鐘專注番茄！起來喝口水休息一下吧！");
+              switchMode("short");
+            } else {
+              alert("☕ 休息結束，準備開始下一輪專注嗎？");
+              switchMode("focus");
+            }
+          }
+        }, 1000);
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      switchMode(currentMode);
+    });
+
+    // =========================================================================
+    // 4. Web Audio API 即時合成白噪音 (雨聲 / 褐噪音)
+    // =========================================================================
+    let audioCtx = null;
+    let noiseNode = null;
+
+    function stopAmbientSound() {
+      if (noiseNode) {
+        noiseNode.disconnect();
+        noiseNode = null;
+      }
+    }
+
+    function playAmbientSound(type) {
+      stopAmbientSound();
+      if (type === "off") {
+        document.getElementById("soundStatus").textContent = "已靜音";
+        return;
+      }
+
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+
+      const bufferSize = 2 * audioCtx.sampleRate;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        if (type === "cafe") {
+          // 溫暖低頻褐噪音 (Brown Noise)
+          output[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = output[i];
+          output[i] *= 2.5;
+        } else {
+          // 粉紅噪音模擬細雨聲 (Pink Noise)
+          output[i] = white * 0.15;
+        }
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = type === "rain" ? 900 : 400;
+
+      const gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0.25;
+
+      whiteNoise.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      whiteNoise.start(0);
+      noiseNode = gainNode;
+      document.getElementById("soundStatus").textContent = type === "rain" ? "播放中：窗外細雨" : "播放中：溫暖褐噪音";
+    }
+
+    document.querySelectorAll(".sound-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".sound-btn").forEach((b) => {
+          b.classList.remove("border-amber-500/50", "text-amber-300", "bg-stone-700/80");
+          b.classList.add("border-stone-700", "text-stone-300", "bg-stone-900/80");
+        });
+        btn.classList.remove("border-stone-700", "text-stone-300", "bg-stone-900/80");
+        btn.classList.add("border-amber-500/50", "text-amber-300", "bg-stone-700/80");
+        playAmbientSound(btn.dataset.sound);
+      });
+    });
+
+    // =========================================================================
+    // 5. 待辦任務清單 CRUD
+    // =========================================================================
+    let tasks = JSON.parse(localStorage.getItem("w8_pomodoro_tasks") || "[]");
+    let activeTaskId = null;
+
+    function saveAndRenderTasks() {
+      localStorage.setItem("w8_pomodoro_tasks", JSON.stringify(tasks));
+      const listEl = document.getElementById("taskList");
+      listEl.innerHTML = "";
+
+      const completedCount = tasks.filter((t) => t.done).length;
+      document.getElementById("taskCounter").textContent = `${completedCount} / ${tasks.length} 完成`;
+
+      if (tasks.length === 0) {
+        listEl.innerHTML = `<li class="text-center text-xs text-stone-500 py-8">目前沒有任務，新增一個開始專注吧！</li>`;
+        document.getElementById("activeTaskLabel").textContent = "尚未選擇專注任務";
+        return;
+      }
+
+      tasks.forEach((task) => {
+        const isSelected = task.id === activeTaskId;
+        const li = document.createElement("li");
+        li.className = `flex items-center justify-between gap-2 p-3 rounded-2xl border transition cursor-pointer ${
+          isSelected
+            ? "bg-amber-500/15 border-amber-400/60"
+            : "bg-stone-900/70 border-stone-700/80 hover:border-stone-600"
+        }`;
+
+        li.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <input type="checkbox" ${task.done ? "checked" : ""} class="w-4 h-4 accent-amber-500 rounded cursor-pointer shrink-0" />
+            <span class="text-sm font-bold truncate ${task.done ? "line-through text-stone-500" : "text-stone-200"}">
+              ${task.text.replace(/</g, "&lt;")}
+            </span>
+          </div>
+          <button class="delete-btn text-xs text-stone-500 hover:text-rose-400 px-2 py-1 font-bold shrink-0">✕</button>
+        `;
+
+        // 點擊勾選框
+        li.querySelector("input").addEventListener("click", (e) => {
+          e.stopPropagation();
+          task.done = !task.done;
+          saveAndRenderTasks();
+        });
+
+        // 點擊整列設為當前專注任務
+        li.addEventListener("click", () => {
+          activeTaskId = task.id;
+          document.getElementById("activeTaskLabel").textContent = `🎯 ${task.text}`;
+          saveAndRenderTasks();
+        });
+
+        // 刪除任務
+        li.querySelector(".delete-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          tasks = tasks.filter((t) => t.id !== task.id);
+          if (activeTaskId === task.id) {
+            activeTaskId = null;
+            document.getElementById("activeTaskLabel").textContent = "尚未選擇專注任務";
+          }
+          saveAndRenderTasks();
+        });
+
+        listEl.appendChild(li);
+      });
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const newTask = { id: Date.now(), text, done: false };
+      tasks.unshift(newTask);
+      if (!activeTaskId) {
+        activeTaskId = newTask.id;
+        document.getElementById("activeTaskLabel").textContent = `🎯 ${newTask.text}`;
+      }
+      input.value = "";
+      saveAndRenderTasks();
+    });
+
+    document.getElementById("clearCompletedBtn").addEventListener("click", () => {
+      tasks = tasks.filter((t) => !t.done);
+      saveAndRenderTasks();
+    });
+
+    saveAndRenderTasks();
+    updateTimerUI();
+  </script>
+</body>
+</html>
